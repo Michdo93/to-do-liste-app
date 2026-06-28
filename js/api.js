@@ -2,7 +2,7 @@
 // WICHTIG: Hier die Render.com Backend-URL eintragen
 const API_BASE = window.location.hostname === 'localhost'
   ? 'http://localhost:8000'
-  : 'https://todo-backend.onrender.com'; // ← Render.com URL anpassen
+  : 'https://todo-backend-saom.onrender.com'; // ← Render.com URL anpassen
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 function getToken() { return localStorage.getItem('td_token'); }
