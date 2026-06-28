@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-Do-Liste-App</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<div class="app-wrap">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">✅ <span>TO-DO<em>LISTE</em></span></div>
+      <div class="sidebar-user" id="sidebar-user">–</div>
+    </div>
+
+    <div class="list-nav" id="list-nav">
+      <div style="padding:.5rem .85rem;margin-bottom:.35rem">
+        <button class="btn btn-sm" onclick="openNewListModal()" style="width:100%;font-size:.82rem">+ Neue Liste</button>
+      </div>
+      <div id="list-items">
+        <div class="spinner" style="width:24px;height:24px;margin:1rem auto"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <span id="admin-sidebar-link" style="display:none;margin-bottom:.5rem;display:none">
+        <a href="admin.html" style="display:block;text-align:center;font-size:.82rem;color:var(--muted);text-decoration:none;padding:.4rem;border-radius:6px;transition:all var(--t)" onmouseover="this.style.color='var(--lime)'" onmouseout="this.style.color='var(--muted)'">🛠 Administration</a>
+      </span>
+      <button class="btn btn-outline btn-sm" onclick="logout()" style="width:100%">Abmelden</button>
+    </div>
+  </aside>
+  <div class="mobile-nav-overlay" id="nav-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div id="no-list-state" class="empty-state">
+      <span class="icon">📋</span>
+      <h3>Keine Liste ausgewählt</h3>
+      <p>Erstelle oder wähle eine Liste aus der Seitenleiste.</p>
+      <button class="btn" style="width:auto;margin-top:1rem;padding:.6rem 2rem" onclick="openNewListModal()">+ Neue Liste erstellen</button>
+    </div>
+
+    <div id="list-view" style="display:none">
+      <div class="page-title">
+        <span>
+          <button class="hamburger" onclick="toggleSidebar()">☰</button>
+          <span id="list-title">–</span>
+        </span>
+        <div style="display:flex;gap:.65rem;align-items:center">
+          <button class="btn btn-sm btn-outline" onclick="openEditListModal()">✏️ Umbenennen</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCurrentList()">🗑 Liste löschen</button>
+        </div>
+      </div>
+
+      <div class="todo-list-wrap">
+        <!-- Header -->
+        <div class="todo-list-header">
+          <div style="flex:1">
+            <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem" id="list-meta">–</div>
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          </div>
+          <div class="progress-label" id="progress-label">0/0</div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <select id="filter-sel" onchange="applyFilter()" style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-size:.8rem;padding:.35rem .65rem;width:auto">
+              <option value="all">Alle</option>
+              <option value="open">Offen</option>
+              <option value="done">Erledigt</option>
+              <option value="high">Hohe Prio</option>
+            </select>
+            <button class="btn btn-sm btn-outline" onclick="clearDone()">✓ Erledigte löschen</button>
+          </div>
+        </div>
+
+        <!-- Items -->
+        <div class="todo-items" id="todo-items">
+          <div class="spinner" style="width:24px;height:24px;margin:1.5rem auto"></div>
+        </div>
+
+        <!-- Add Item -->
+        <div class="add-item-row">
+          <span style="color:var(--muted);font-size:1.1rem">+</span>
+          <input class="add-item-input" id="new-item-input" type="text" placeholder="Aufgabe hinzufügen…" maxlength="500"
+            onkeydown="if(event.key==='Enter')addItem()">
+          <select id="new-item-prio" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--white);font-size:.78rem;padding:.3rem .6rem;width:auto">
+            <option value="normal">Normal</option>
+            <option value="high">🔴 Hoch</option>
+            <option value="low">🔵 Niedrig</option>
+          </select>
+          <input type="date" id="new-item-due" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--white);font-size:.78rem;padding:.3rem .6rem;width:auto">
+          <button class="btn btn-sm" onclick="addItem()" style="width:auto;padding:.4rem 1rem">+ Hinzufügen</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- New List Modal -->
+<div class="modal-overlay" id="new-list-modal" style="display:none">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('new-list-modal')">✕</button>
+    <h2 id="list-modal-title">Neue Liste</h2>
+    <div id="list-modal-error" class="error-msg"></div>
+    <div class="field" style="margin-bottom:1rem"><label>Listenname</label><input type="text" id="list-name-input" placeholder="z.B. Einkaufsliste" maxlength="200"></div>
+    <div style="margin-bottom:1.5rem">
+      <div style="font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Farbe</div>
+      <div class="color-options" id="list-color-options"></div>
+    </div>
+    <div style="display:flex;gap:.65rem">
+      <button class="btn" id="save-list-btn" onclick="saveList()">Erstellen</button>
+      <button class="btn btn-outline" onclick="closeModal('new-list-modal')">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Item Modal -->
+<div class="modal-overlay" id="edit-item-modal" style="display:none">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('edit-item-modal')">✕</button>
+    <h2>Aufgabe bearbeiten</h2>
+    <div class="field" style="margin-bottom:1rem"><label>Text</label><input type="text" id="edit-item-text" maxlength="500"></div>
+    <div class="field" style="margin-bottom:1rem">
+      <label>Priorität</label>
+      <select id="edit-item-prio">
+        <option value="low">🔵 Niedrig</option>
+        <option value="normal">Normal</option>
+        <option value="high">🔴 Hoch</option>
+      </select>
+    </div>
+    <div class="field" style="margin-bottom:1.5rem"><label>Fälligkeitsdatum</label><input type="date" id="edit-item-due"></div>
+    <div style="display:flex;gap:.65rem">
+      <button class="btn" onclick="saveItemEdit()">Speichern</button>
+      <button class="btn btn-outline" onclick="closeModal('edit-item-modal')">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+requireAuth();
+
+let lists = [];
+let currentList = null;
+let currentItems = [];
+let editingItemId = null;
+let editingListId = null;
+let selectedListColor = LIST_COLORS[0];
+
+// ── Init ──
+async function init() {
+  const user = getUser();
+  document.getElementById('sidebar-user').textContent = `👤 ${user.username}${user.is_admin?' · Admin':''}`;
+  if (user.is_admin) {
+    const al = document.getElementById('admin-sidebar-link');
+    al.style.display = 'block';
+    al.style.marginBottom = '.5rem';
+  }
+  buildListColorOptions();
+  await loadLists();
+  // URL param: open specific list
+  const params = new URLSearchParams(location.search);
+  const lid = parseInt(params.get('list'));
+  if (lid) openList(lid);
+}
+
+// ── Lists ──
+async function loadLists() {
+  try {
+    lists = await api('GET', '/lists');
+    renderSidebarLists();
+  } catch(e) {}
+}
+
+function renderSidebarLists() {
+  const el = document.getElementById('list-items');
+  if (!lists.length) {
+    el.innerHTML = '<div style="padding:.75rem .85rem;font-size:.82rem;color:var(--muted)">Noch keine Listen</div>';
+    return;
+  }
+  el.innerHTML = lists.map(l => {
+    const pct = l.item_count ? Math.round(l.done_count/l.item_count*100) : 0;
+    return `<div class="list-nav-item${currentList?.id===l.id?' active':''}" onclick="openList(${l.id})">
+      <div class="list-dot" style="background:${l.color||'var(--lime)'}"></div>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(l.name)}</span>
+      <span class="list-count">${l.done_count}/${l.item_count}</span>
+    </div>`;
+  }).join('');
+}
+
+async function openList(id) {
+  currentList = lists.find(l => l.id === id);
+  if (!currentList) return;
+  document.getElementById('no-list-state').style.display = 'none';
+  document.getElementById('list-view').style.display = 'block';
+  document.getElementById('list-title').textContent = currentList.name;
+  renderSidebarLists();
+  await loadItems();
+  toggleSidebar(); // close on mobile after selection
+}
+
+async function loadItems() {
+  document.getElementById('todo-items').innerHTML = '<div class="spinner" style="width:24px;height:24px;margin:1.5rem auto"></div>';
+  try {
+    const full = await api('GET', `/lists/${currentList.id}`);
+    currentItems = full.items;
+    currentList  = { ...currentList, ...full };
+    renderItems();
+  } catch(e) {}
+}
+
+function renderItems(filterMode) {
+  const filter = filterMode || document.getElementById('filter-sel').value;
+  let items = [...currentItems];
+  if (filter === 'open')  items = items.filter(i => !i.done);
+  if (filter === 'done')  items = items.filter(i =>  i.done);
+  if (filter === 'high')  items = items.filter(i => i.priority === 'high');
+  items.sort((a,b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const pOrder = {high:0, normal:1, low:2};
+    return (pOrder[a.priority]||1) - (pOrder[b.priority]||1);
+  });
+
+  const total = currentItems.length, done = currentItems.filter(i=>i.done).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-label').textContent = `${done}/${total}`;
+  document.getElementById('list-meta').textContent = `${pct}% abgeschlossen · ${total - done} offen`;
+
+  // Update sidebar count
+  const sl = lists.find(l => l.id === currentList.id);
+  if (sl) { sl.item_count = total; sl.done_count = done; renderSidebarLists(); }
+
+  if (!items.length) {
+    document.getElementById('todo-items').innerHTML = `
+      <div style="text-align:center;padding:2rem;color:var(--muted);font-size:.88rem">
+        ${filter==='all'?'Noch keine Aufgaben. Füge die erste hinzu!':'Keine Aufgaben in dieser Ansicht.'}
+      </div>`;
+    return;
+  }
+
+  document.getElementById('todo-items').innerHTML = items.map(item => {
+    const prioLabel = {high:'Hoch',normal:'Normal',low:'Niedrig'}[item.priority]||'Normal';
+    const prioCls   = `priority-${item.priority||'normal'}`;
+    const overdue   = isOverdue(item.due_date) && !item.done;
+    return `
+      <div class="todo-item${item.done?' done':''}" id="item-${item.id}">
+        <button class="checkbox${item.done?' checked':''}" onclick="toggleDone(${item.id},${item.done})" title="${item.done?'Als offen markieren':'Als erledigt markieren'}"></button>
+        <div style="flex:1;min-width:0">
+          <div class="item-text">${escHtml(item.text)}</div>
+          <div class="item-meta">
+            <span class="priority-badge ${prioCls}">${prioLabel}</span>
+            ${item.due_date?`<span class="due-date${overdue?' overdue':''}">📅 ${fmtDate(item.due_date)}${overdue?' – Überfällig':''}</span>`:''}
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-icon" onclick="openEditItemModal(${item.id})" title="Bearbeiten">✏️</button>
+          <button class="btn-icon" onclick="deleteItem(${item.id})" title="Löschen">🗑</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function applyFilter() { renderItems(); }
+
+// ── Add Item ──
+async function addItem() {
+  const text = document.getElementById('new-item-input').value.trim();
+  if (!text) return document.getElementById('new-item-input').focus();
+  const prio = document.getElementById('new-item-prio').value;
+  const due  = document.getElementById('new-item-due').value;
+  try {
+    const item = await api('POST', `/lists/${currentList.id}/items`, {
+      text, priority: prio,
+      due_date: due ? new Date(due).toISOString() : null,
+      position: currentItems.length,
+    });
+    currentItems.push(item);
+    document.getElementById('new-item-input').value = '';
+    document.getElementById('new-item-due').value = '';
+    renderItems();
+  } catch(e) { alert(e.message); }
+}
+
+// ── Toggle Done ──
+async function toggleDone(id, currentDone) {
+  try {
+    const updated = await api('PATCH', `/lists/${currentList.id}/items/${id}`, { done: !currentDone });
+    currentItems = currentItems.map(i => i.id === id ? updated : i);
+    renderItems();
+  } catch(e) {}
+}
+
+// ── Delete Item ──
+async function deleteItem(id) {
+  if (!confirm('Aufgabe löschen?')) return;
+  await api('DELETE', `/lists/${currentList.id}/items/${id}`);
+  currentItems = currentItems.filter(i => i.id !== id);
+  renderItems();
+}
+
+// ── Clear Done ──
+async function clearDone() {
+  const count = currentItems.filter(i => i.done).length;
+  if (!count) return alert('Keine erledigten Aufgaben vorhanden.');
+  if (!confirm(`${count} erledigte Aufgabe(n) löschen?`)) return;
+  await api('DELETE', `/lists/${currentList.id}/items/done/clear`);
+  currentItems = currentItems.filter(i => !i.done);
+  renderItems();
+}
+
+// ── Edit Item ──
+function openEditItemModal(id) {
+  const item = currentItems.find(i => i.id === id);
+  if (!item) return;
+  editingItemId = id;
+  document.getElementById('edit-item-text').value = item.text;
+  document.getElementById('edit-item-prio').value = item.priority || 'normal';
+  document.getElementById('edit-item-due').value  = item.due_date ? item.due_date.split('T')[0] : '';
+  openModal('edit-item-modal');
+}
+
+async function saveItemEdit() {
+  const text = document.getElementById('edit-item-text').value.trim();
+  const prio = document.getElementById('edit-item-prio').value;
+  const due  = document.getElementById('edit-item-due').value;
+  if (!text) return;
+  try {
+    const updated = await api('PATCH', `/lists/${currentList.id}/items/${editingItemId}`, {
+      text, priority: prio,
+      due_date: due ? new Date(due).toISOString() : null,
+    });
+    currentItems = currentItems.map(i => i.id === editingItemId ? updated : i);
+    closeModal('edit-item-modal');
+    renderItems();
+  } catch(e) { alert(e.message); }
+}
+
+// ── New List Modal ──
+function buildListColorOptions() {
+  document.getElementById('list-color-options').innerHTML = LIST_COLORS.map(c =>
+    `<div class="color-opt${c===selectedListColor?' selected':''}" style="background:${c||'#84cc16'}" onclick="selectListColor('${c}')"></div>`
+  ).join('');
+}
+
+function selectListColor(c) {
+  selectedListColor = c;
+  document.querySelectorAll('.color-opt').forEach(el => el.classList.toggle('selected', el.style.backgroundColor === c || el.style.background === c));
+}
+
+function openNewListModal() {
+  editingListId = null;
+  selectedListColor = LIST_COLORS[0];
+  document.getElementById('list-modal-title').textContent = 'Neue Liste';
+  document.getElementById('list-name-input').value = '';
+  document.getElementById('save-list-btn').textContent = 'Erstellen';
+  hideError('list-modal-error');
+  buildListColorOptions();
+  openModal('new-list-modal');
+  document.getElementById('list-name-input').focus();
+}
+
+function openEditListModal() {
+  if (!currentList) return;
+  editingListId = currentList.id;
+  selectedListColor = currentList.color;
+  document.getElementById('list-modal-title').textContent = 'Liste umbenennen';
+  document.getElementById('list-name-input').value = currentList.name;
+  document.getElementById('save-list-btn').textContent = 'Speichern';
+  hideError('list-modal-error');
+  buildListColorOptions();
+  openModal('new-list-modal');
+}
+
+async function saveList() {
+  const name = document.getElementById('list-name-input').value.trim();
+  if (!name) return showError('list-modal-error', 'Name ist erforderlich.');
+  const btn = document.getElementById('save-list-btn'); btn.textContent='…'; btn.disabled=true;
+  try {
+    if (editingListId) {
+      const updated = await api('PUT', `/lists/${editingListId}`, { name, color: selectedListColor });
+      lists = lists.map(l => l.id === editingListId ? {...l, ...updated} : l);
+      if (currentList?.id === editingListId) {
+        currentList = {...currentList, name, color: selectedListColor};
+        document.getElementById('list-title').textContent = name;
+      }
+    } else {
+      const created = await api('POST', '/lists', { name, color: selectedListColor });
+      lists.unshift({ ...created, item_count: 0, done_count: 0 });
+      closeModal('new-list-modal');
+      openList(created.id);
+      renderSidebarLists();
+      return;
+    }
+    renderSidebarLists();
+    closeModal('new-list-modal');
+  } catch(e) { showError('list-modal-error', e.message); }
+  finally { btn.textContent=editingListId?'Speichern':'Erstellen'; btn.disabled=false; }
+}
+
+async function deleteCurrentList() {
+  if (!currentList || !confirm(`Liste „${currentList.name}" und alle Aufgaben löschen?`)) return;
+  await api('DELETE', `/lists/${currentList.id}`);
+  lists = lists.filter(l => l.id !== currentList.id);
+  currentList = null;
+  currentItems = [];
+  document.getElementById('list-view').style.display   = 'none';
+  document.getElementById('no-list-state').style.display = 'block';
+  renderSidebarLists();
+}
+
+function logout() { clearAuth(); window.location.href = '../index.html'; }
+
+init();
+</script>
+</body></html>
